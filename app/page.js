@@ -136,7 +136,7 @@ function NutritionalCalculatorContent() {
 
   const handleScanSuccess = async (barcode) => {
     console.log('Barcode scanned:', barcode);
-    setIsScannerActive(false);
+    setIsScannerActive(true);
     setActiveTab('search'); // Switch back to search tab
     
     try {
