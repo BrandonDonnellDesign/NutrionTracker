@@ -90,8 +90,8 @@ export function NutritionGoalsModal({ isOpen, onClose, currentGoals, onSave }: N
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl">
-        <DialogHeader>
+      <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col">
+        <DialogHeader className="shrink-0">
           <DialogTitle className="flex items-center gap-2">
             <Target className="h-5 w-5" />
             Daily Nutrition Goals
@@ -101,11 +101,11 @@ export function NutritionGoalsModal({ isOpen, onClose, currentGoals, onSave }: N
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-6">
+        <div className="flex-1 overflow-y-auto space-y-6 pr-2">{/* Added padding-right for scrollbar */}
           {/* Preset Goals */}
           <div>
             <Label className="text-base font-medium mb-3 block">Quick Presets</Label>
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
               {Object.entries(PRESET_GOALS).map(([key, preset]) => (
                 <Button
                   key={key}
@@ -130,7 +130,7 @@ export function NutritionGoalsModal({ isOpen, onClose, currentGoals, onSave }: N
           </div>
 
           {/* Custom Goals */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
             {/* Calories */}
             <div className="space-y-2">
               <Label htmlFor="calories">Daily Calories</Label>
@@ -219,7 +219,7 @@ export function NutritionGoalsModal({ isOpen, onClose, currentGoals, onSave }: N
           {/* Preview */}
           <div className="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4">
             <h4 className="font-medium mb-3">Goal Preview</h4>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
               <div>
                 <div className="text-2xl font-bold text-blue-600 dark:text-blue-400">{goals.calories}</div>
                 <div className="text-xs text-gray-500 dark:text-gray-400">calories</div>
@@ -240,15 +240,15 @@ export function NutritionGoalsModal({ isOpen, onClose, currentGoals, onSave }: N
           </div>
         </div>
 
-        <DialogFooter>
-          <Button variant="outline" onClick={handleReset} className="flex items-center gap-2">
+        <DialogFooter className="shrink-0 mt-6 pt-4 border-t border-gray-200 dark:border-gray-700 flex-col sm:flex-row gap-2">
+          <Button variant="outline" onClick={handleReset} className="flex items-center gap-2 w-full sm:w-auto">
             <RotateCcw className="h-4 w-4" />
             Reset to Default
           </Button>
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="outline" onClick={onClose} className="w-full sm:w-auto">
             Cancel
           </Button>
-          <Button onClick={handleSave} className="flex items-center gap-2">
+          <Button onClick={handleSave} className="flex items-center gap-2 w-full sm:w-auto">
             <Save className="h-4 w-4" />
             Save Goals
           </Button>
