@@ -14,26 +14,21 @@ interface ThemeContextType {
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
-export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>('dark'); // Default to dark theme
+function getInitialTheme(): Theme {
+  if (typeof window === 'undefined') return 'dark';
 
-  // Load theme from localStorage on mount
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const savedTheme = localStorage.getItem('nutritional_calculator_theme') as Theme;
-        if (savedTheme && (savedTheme === 'light' || savedTheme === 'dark')) {
-          setThemeState(savedTheme);
-        } else {
-          // Check system preference
-          const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-          setThemeState(prefersDark ? 'dark' : 'light');
-        }
-      } catch (error) {
-        console.warn('Failed to load theme preference:', error);
-      }
-    }
-  }, []);
+  try {
+    const savedTheme = localStorage.getItem('nutritional_calculator_theme');
+    if (savedTheme === 'light' || savedTheme === 'dark') return savedTheme;
+  } catch (error) {
+    console.warn('Failed to load theme preference:', error);
+  }
+
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
+export function ThemeProvider({ children }: { children: React.ReactNode }) {
+  const [theme, setThemeState] = useState<Theme>(getInitialTheme);
 
   // Apply theme to document
   useEffect(() => {

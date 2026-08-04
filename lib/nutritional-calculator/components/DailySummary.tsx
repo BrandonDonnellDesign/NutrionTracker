@@ -8,8 +8,69 @@ import React, { useMemo } from 'react';
 import { DailySummaryProps, NutritionalProgress } from '../types';
 import { NutritionCalculatorServiceImpl } from '../services';
 
+const nutritionService = new NutritionCalculatorServiceImpl();
+
+function getProgressColor(percentage: number) {
+  if (percentage < 50) return 'bg-red-500 dark:bg-red-600';
+  if (percentage < 80) return 'bg-yellow-500 dark:bg-yellow-600';
+  if (percentage <= 100) return 'bg-green-500 dark:bg-green-600';
+  return 'bg-orange-500 dark:bg-orange-600';
+}
+
+function getProgressTextColor(percentage: number) {
+  if (percentage < 50) return 'text-red-700 dark:text-red-400';
+  if (percentage < 80) return 'text-yellow-700 dark:text-yellow-400';
+  if (percentage <= 100) return 'text-green-700 dark:text-green-400';
+  return 'text-orange-700 dark:text-orange-400';
+}
+
+function ProgressBar({ current, target, label, unit }: {
+  current: number;
+  target: number;
+  label: string;
+  unit: string;
+}) {
+  const rawPercentage = target > 0 ? (current / target) * 100 : 0;
+  const percentage = Number.isFinite(rawPercentage) ? rawPercentage : 0;
+  const displayedPercentage = Math.min(Math.max(percentage, 0), 100);
+  const isExceeded = target >= 0 && current > target;
+
+  return (
+    <div className="mb-4">
+      <div className="flex justify-between items-center mb-2">
+        <span className="text-sm font-medium text-gray-700 dark:text-gray-300">{label}</span>
+        <span className={`text-sm font-semibold ${getProgressTextColor(percentage)}`}>
+          {Math.round(current)}{unit} / {target}{unit}
+        </span>
+      </div>
+      <div
+        className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2"
+        role="progressbar"
+        aria-label={`${label} progress`}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(displayedPercentage)}
+      >
+        <div
+          className={`h-2 rounded-full transition-all duration-300 ${getProgressColor(percentage)}`}
+          style={{ width: `${displayedPercentage}%` }}
+        />
+      </div>
+      <div className="flex justify-between items-center mt-1">
+        <span className="text-xs text-gray-500 dark:text-gray-400">
+          {percentage.toFixed(1)}% of target
+        </span>
+        {isExceeded && (
+          <span className="text-xs text-orange-600 dark:text-orange-400 font-medium">
+            +{Math.round(current - target)}{unit} over
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function DailySummary({ date, totalNutrition, targetValues }: DailySummaryProps) {
-  const nutritionService = new NutritionCalculatorServiceImpl();
 
   // Calculate progress towards targets
   const progress: NutritionalProgress | null = useMemo(() => {
@@ -21,64 +82,13 @@ export function DailySummary({ date, totalNutrition, targetValues }: DailySummar
       console.error('Error calculating progress:', error);
       return null;
     }
-  }, [totalNutrition, targetValues, nutritionService]);
+  }, [totalNutrition, targetValues]);
 
   const formatDate = (date: Date) => {
     return date.toLocaleDateString('en-US', {
       month: 'short',
       day: 'numeric'
     });
-  };
-
-  const getProgressColor = (percentage: number) => {
-    if (percentage < 50) return 'bg-red-500 dark:bg-red-600';
-    if (percentage < 80) return 'bg-yellow-500 dark:bg-yellow-600';
-    if (percentage <= 100) return 'bg-green-500 dark:bg-green-600';
-    return 'bg-orange-500 dark:bg-orange-600';
-  };
-
-  const getProgressTextColor = (percentage: number) => {
-    if (percentage < 50) return 'text-red-700 dark:text-red-400';
-    if (percentage < 80) return 'text-yellow-700 dark:text-yellow-400';
-    if (percentage <= 100) return 'text-green-700 dark:text-green-400';
-    return 'text-orange-700 dark:text-orange-400';
-  };
-
-  const ProgressBar = ({ current, target, label, unit }: { 
-    current: number; 
-    target: number; 
-    label: string; 
-    unit: string; 
-  }) => {
-    const percentage = Math.min((current / target) * 100, 100);
-    const isExceeded = current > target;
-    
-    return (
-      <div className="mb-4">
-        <div className="flex justify-between items-center mb-2">
-          <span className="text-sm font-medium text-gray-700 dark:text-gray-300">{label}</span>
-          <span className={`text-sm font-semibold ${getProgressTextColor(percentage)}`}>
-            {Math.round(current)}{unit} / {target}{unit}
-          </span>
-        </div>
-        <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
-          <div
-            className={`h-2 rounded-full transition-all duration-300 ${getProgressColor(percentage)}`}
-            style={{ width: `${Math.min(percentage, 100)}%` }}
-          />
-        </div>
-        <div className="flex justify-between items-center mt-1">
-          <span className="text-xs text-gray-500 dark:text-gray-400">
-            {percentage.toFixed(1)}% of target
-          </span>
-          {isExceeded && (
-            <span className="text-xs text-orange-600 dark:text-orange-400 font-medium">
-              +{Math.round(current - target)}{unit} over
-            </span>
-          )}
-        </div>
-      </div>
-    );
   };
 
   return (
@@ -236,7 +246,7 @@ export function DailySummary({ date, totalNutrition, targetValues }: DailySummar
               <p>• Include more protein-rich foods in your diet</p>
             )}
             {progress.calories.isExceeded && (
-              <p>• You've exceeded your calorie target for today</p>
+              <p>• You&apos;ve exceeded your calorie target for today</p>
             )}
             {!progress.calories.isExceeded && !progress.protein.percentage && !progress.carbohydrates.percentage && (
               <p>• Great start! Keep logging your meals throughout the day</p>

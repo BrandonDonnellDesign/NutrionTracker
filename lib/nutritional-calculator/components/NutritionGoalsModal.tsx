@@ -3,7 +3,7 @@
  * Allows users to set custom daily nutrition targets
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -52,14 +52,6 @@ const PRESET_GOALS = {
 export function NutritionGoalsModal({ isOpen, onClose, currentGoals, onSave }: NutritionGoalsModalProps) {
   const [goals, setGoals] = useState<NutritionGoals>(currentGoals);
   const [selectedPreset, setSelectedPreset] = useState<string>('');
-
-  // Reset form when modal opens
-  useEffect(() => {
-    if (isOpen) {
-      setGoals(currentGoals);
-      setSelectedPreset('');
-    }
-  }, [isOpen, currentGoals]);
 
   const handleSave = () => {
     // Validate goals

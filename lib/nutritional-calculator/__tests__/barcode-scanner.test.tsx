@@ -17,7 +17,7 @@ const mockQuagga = {
 };
 
 // Mock dynamic import
-jest.mock('quagga', () => ({
+jest.mock('@ericblade/quagga2', () => ({
   __esModule: true,
   default: mockQuagga,
 }));
@@ -243,11 +243,9 @@ describe('BarcodeScanner', () => {
       // Test too short input
       await user.type(input, '123');
       
-      // Now the button should be enabled, click it
-      expect(submitButton).not.toBeDisabled();
-      await user.click(submitButton);
-      
-      expect(mockOnScanError).toHaveBeenCalledWith('Barcode must be at least 6 characters long');
+      // Invalid short values remain blocked before submission.
+      expect(submitButton).toBeDisabled();
+      expect(mockOnScanSuccess).not.toHaveBeenCalled();
     });
 
     it('should clear manual input after successful submission', async () => {
@@ -297,7 +295,7 @@ describe('BarcodeScanner', () => {
       });
 
       // Switch to manual entry
-      const manualButton = screen.getByText('Enter Barcode Manually');
+      const manualButton = screen.getByText('Enter Manually');
       await user.click(manualButton);
 
       expect(screen.getByText('Manual Barcode Entry')).toBeInTheDocument();
@@ -476,11 +474,11 @@ describe('BarcodeScanner', () => {
       // Click to expand details
       fireEvent.click(formatDetails);
 
-      expect(screen.getByText('UPC-A (12 digits)')).toBeInTheDocument();
-      expect(screen.getByText('UPC-E (8 digits)')).toBeInTheDocument();
-      expect(screen.getByText('EAN-13 (13 digits)')).toBeInTheDocument();
-      expect(screen.getByText('EAN-8 (8 digits)')).toBeInTheDocument();
-      expect(screen.getByText('Code 128 (variable length)')).toBeInTheDocument();
+      expect(screen.getByText(/UPC-A \(12 digits\)/)).toBeInTheDocument();
+      expect(screen.getByText(/UPC-E \(8 digits\)/)).toBeInTheDocument();
+      expect(screen.getByText(/EAN-13 \(13 digits\)/)).toBeInTheDocument();
+      expect(screen.getByText(/EAN-8 \(8 digits\)/)).toBeInTheDocument();
+      expect(screen.getByText(/Code 128 \(variable length\)/)).toBeInTheDocument();
     });
   });
 });

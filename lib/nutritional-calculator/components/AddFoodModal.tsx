@@ -4,7 +4,7 @@
  * Requirements: 1.5, 2.2, 3.1
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { FoodItem } from '../types';
 import { BarcodeScanner } from './BarcodeScanner';
 import { FoodSearch } from './FoodSearch';
@@ -41,17 +41,6 @@ export function AddFoodModal({ isOpen, onClose, onFoodSelect }: AddFoodModalProp
   const [servingSize, setServingSize] = useState<number>(0);
   const [servingUnit, setServingUnit] = useState<ServingUnit>('g');
   const [isScannerActive, setIsScannerActive] = useState(false);
-
-  // Reset state when modal opens/closes
-  useEffect(() => {
-    if (isOpen) {
-      setSelectedFood(null);
-      setServingSize(0);
-      setServingUnit('g');
-      setActiveTab('search');
-      setIsScannerActive(false);
-    }
-  }, [isOpen]);
 
   // Handle food selection from search or scanner
   const handleFoodSelect = (food: FoodItem) => {

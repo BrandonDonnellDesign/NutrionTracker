@@ -1,6 +1,6 @@
 /**
  * Barcode Scanner Component
- * Integrates QuaggaJS for barcode detection with camera access
+ * Integrates Quagga2 for barcode detection with camera access
  * Supports UPC, EAN, and Code 128 formats with fallback to manual entry
  */
 
@@ -47,8 +47,32 @@ interface QuaggaConfig {
   locate: boolean;
 }
 
+function isValidBarcode(code: string, format: string): boolean {
+  if (!code || code.length < 6) return false;
+
+  switch (format.toLowerCase()) {
+    case 'upc_a':
+    case 'upc-a':
+      return /^\d{12}$/.test(code);
+    case 'upc_e':
+    case 'upc-e':
+    case 'ean_8':
+    case 'ean-8':
+      return /^\d{8}$/.test(code);
+    case 'ean_13':
+    case 'ean-13':
+      return /^\d{13}$/.test(code);
+    case 'code_128':
+    case 'code-128':
+      return code.length <= 128;
+    default:
+      return true;
+  }
+}
+
 export function BarcodeScanner({ onScanSuccess, onScanError, isActive }: BarcodeScannerProps) {
   const scannerRef = useRef<HTMLDivElement>(null);
+  const scanningRef = useRef(false);
   const [isScanning, setIsScanning] = useState(false);
   const [hasCamera, setHasCamera] = useState(true);
   const [cameraPermission, setCameraPermission] = useState<'granted' | 'denied' | 'prompt'>('prompt');
@@ -60,8 +84,8 @@ export function BarcodeScanner({ onScanSuccess, onScanError, isActive }: Barcode
   useEffect(() => {
     const loadQuagga = async () => {
       try {
-        // Import QuaggaJS dynamically to avoid SSR issues
-        const Quagga = await import('quagga');
+        // Import Quagga2 dynamically to avoid SSR issues
+        const Quagga = await import('@ericblade/quagga2');
         window.Quagga = Quagga.default || Quagga;
         setIsQuaggaLoaded(true);
       } catch (error) {
@@ -110,7 +134,7 @@ export function BarcodeScanner({ onScanSuccess, onScanError, isActive }: Barcode
 
   // Initialize barcode scanner
   const initializeScanner = useCallback(async () => {
-    if (!isQuaggaLoaded || !window.Quagga || !scannerRef.current || isScanning) {
+    if (!isQuaggaLoaded || !window.Quagga || !scannerRef.current || scanningRef.current) {
       return;
     }
 
@@ -170,9 +194,10 @@ export function BarcodeScanner({ onScanSuccess, onScanError, isActive }: Barcode
         if (code && isValidBarcode(code, format)) {
           onScanSuccess(code);
           // Stop scanner after successful detection
-          if (window.Quagga && isScanning) {
+          if (window.Quagga && scanningRef.current) {
             try {
               window.Quagga.stop();
+              scanningRef.current = false;
               setIsScanning(false);
             } catch (error) {
               console.error('Error stopping scanner after detection:', error);
@@ -182,6 +207,7 @@ export function BarcodeScanner({ onScanSuccess, onScanError, isActive }: Barcode
       });
 
       window.Quagga.start();
+      scanningRef.current = true;
       setIsScanning(true);
       setCameraPermission('granted');
 
@@ -204,45 +230,20 @@ export function BarcodeScanner({ onScanSuccess, onScanError, isActive }: Barcode
       
       setShowManualEntry(true);
     }
-  }, [isQuaggaLoaded, isScanning, checkCameraAccess, onScanSuccess, onScanError]);
+  }, [isQuaggaLoaded, checkCameraAccess, onScanSuccess, onScanError]);
 
   // Stop barcode scanner
   const stopScanner = useCallback(() => {
-    if (window.Quagga && isScanning) {
+    if (window.Quagga && scanningRef.current) {
       try {
         window.Quagga.stop();
+        scanningRef.current = false;
         setIsScanning(false);
       } catch (error) {
         console.error('Error stopping scanner:', error);
       }
     }
-  }, [isScanning]);
-
-  // Validate barcode format
-  const isValidBarcode = (code: string, format: string): boolean => {
-    if (!code || code.length < 6) return false;
-
-    // Basic format validation
-    switch (format.toLowerCase()) {
-      case 'upc_a':
-      case 'upc-a':
-        return /^\d{12}$/.test(code);
-      case 'upc_e':
-      case 'upc-e':
-        return /^\d{8}$/.test(code);
-      case 'ean_13':
-      case 'ean-13':
-        return /^\d{13}$/.test(code);
-      case 'ean_8':
-      case 'ean-8':
-        return /^\d{8}$/.test(code);
-      case 'code_128':
-      case 'code-128':
-        return code.length >= 6 && code.length <= 128;
-      default:
-        return code.length >= 6; // Generic validation
-    }
-  };
+  }, []);
 
   // Handle manual barcode entry
   const handleManualSubmit = async (e: React.FormEvent) => {
@@ -275,18 +276,23 @@ export function BarcodeScanner({ onScanSuccess, onScanError, isActive }: Barcode
 
   // Effect to handle scanner activation/deactivation
   useEffect(() => {
-    if (isActive && !isScanning && isQuaggaLoaded) {
-      initializeScanner();
-    } else if (!isActive && isScanning) {
-      stopScanner();
+    let cancelled = false;
+
+    if (isActive && isQuaggaLoaded) {
+      queueMicrotask(() => {
+        if (!cancelled) void initializeScanner();
+      });
+    } else if (!isActive) {
+      queueMicrotask(() => {
+        if (!cancelled) stopScanner();
+      });
     }
 
     return () => {
-      if (isScanning) {
-        stopScanner();
-      }
+      cancelled = true;
+      if (scanningRef.current) stopScanner();
     };
-  }, [isActive, isScanning, isQuaggaLoaded, initializeScanner, stopScanner]);
+  }, [isActive, isQuaggaLoaded, initializeScanner, stopScanner]);
 
   if (!isActive) {
     return null;

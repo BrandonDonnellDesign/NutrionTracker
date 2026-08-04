@@ -105,10 +105,10 @@ describe('FoodLog', () => {
       expect(screen.getByText('Test Brand')).toBeInTheDocument();
 
       // Check serving size
-      expect(screen.getByText('150 g')).toBeInTheDocument();
+      expect(screen.getByText('Serving: 150 grams')).toBeInTheDocument();
 
       // Check nutritional values
-      expect(screen.getByText('375 kcal')).toBeInTheDocument();
+      expect(screen.getAllByText('375').length).toBeGreaterThan(0);
       expect(screen.getByText('30g')).toBeInTheDocument(); // protein
       expect(screen.getByText('45g')).toBeInTheDocument(); // carbs
       expect(screen.getByText('12g')).toBeInTheDocument(); // fat
@@ -154,15 +154,15 @@ describe('FoodLog', () => {
       );
 
       expect(screen.getByText('Daily Summary')).toBeInTheDocument();
-      expect(screen.getByText('Total Entries:')).toBeInTheDocument();
+      expect(screen.getByText('Total Entries')).toBeInTheDocument();
       expect(screen.getByText('2')).toBeInTheDocument();
-      expect(screen.getByText('Total Calories:')).toBeInTheDocument();
-      expect(screen.getByText('875 kcal')).toBeInTheDocument(); // 375 + 500
+      expect(screen.getByText('Total Calories')).toBeInTheDocument();
+      expect(screen.getByText('875')).toBeInTheDocument(); // 375 + 500
     });
   });
 
   describe('Date Navigation', () => {
-    it('should display formatted date', () => {
+    it('should leave date navigation to the parent dashboard', () => {
       render(
         <FoodLog
           date={testDate}
@@ -172,10 +172,10 @@ describe('FoodLog', () => {
         />
       );
 
-      expect(screen.getByText('Monday, January 15, 2024')).toBeInTheDocument();
+      expect(screen.queryByText('Monday, January 15, 2024')).not.toBeInTheDocument();
     });
 
-    it('should have navigation buttons', () => {
+    it('should not duplicate the dashboard navigation buttons', () => {
       render(
         <FoodLog
           date={testDate}
@@ -185,8 +185,8 @@ describe('FoodLog', () => {
         />
       );
 
-      expect(screen.getByText('← Previous')).toBeInTheDocument();
-      expect(screen.getByText('Next →')).toBeInTheDocument();
+      expect(screen.queryByText('← Previous')).not.toBeInTheDocument();
+      expect(screen.queryByText('Next →')).not.toBeInTheDocument();
     });
   });
 
@@ -202,7 +202,7 @@ describe('FoodLog', () => {
       );
 
       expect(screen.getByTitle('Edit serving size')).toBeInTheDocument();
-      expect(screen.getByTitle('Delete entry')).toBeInTheDocument();
+      expect(screen.getByTitle('Remove from log')).toBeInTheDocument();
     });
 
     it('should enter edit mode when edit button is clicked', () => {
@@ -279,17 +279,13 @@ describe('FoodLog', () => {
       fireEvent.click(cancelButton);
 
       // Should return to display mode
-      expect(screen.getByText('150 g')).toBeInTheDocument();
+      expect(screen.getByText('Serving: 150 grams')).toBeInTheDocument();
       expect(screen.queryByDisplayValue('150')).not.toBeInTheDocument();
     });
   });
 
   describe('Entry Deletion', () => {
     it('should call onEntryDelete when delete is confirmed', () => {
-      // Mock window.confirm to return true
-      const originalConfirm = window.confirm;
-      window.confirm = jest.fn(() => true);
-
       render(
         <FoodLog
           date={testDate}
@@ -299,23 +295,13 @@ describe('FoodLog', () => {
         />
       );
 
-      const deleteButton = screen.getByTitle('Delete entry');
+      const deleteButton = screen.getByTitle('Remove from log');
       fireEvent.click(deleteButton);
-
-      expect(window.confirm).toHaveBeenCalledWith(
-        'Are you sure you want to delete "Test Food Item" from your food log?'
-      );
+      fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
       expect(mockOnEntryDelete).toHaveBeenCalledWith('entry-1');
-
-      // Restore original confirm
-      window.confirm = originalConfirm;
     });
 
     it('should not call onEntryDelete when delete is cancelled', () => {
-      // Mock window.confirm to return false
-      const originalConfirm = window.confirm;
-      window.confirm = jest.fn(() => false);
-
       render(
         <FoodLog
           date={testDate}
@@ -325,14 +311,10 @@ describe('FoodLog', () => {
         />
       );
 
-      const deleteButton = screen.getByTitle('Delete entry');
+      const deleteButton = screen.getByTitle('Remove from log');
       fireEvent.click(deleteButton);
-
-      expect(window.confirm).toHaveBeenCalled();
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
       expect(mockOnEntryDelete).not.toHaveBeenCalled();
-
-      // Restore original confirm
-      window.confirm = originalConfirm;
     });
   });
 

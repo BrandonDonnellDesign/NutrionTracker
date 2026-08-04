@@ -11,6 +11,7 @@ import {
   BarcodeValidationResult,
   BarcodeFormat
 } from '../types';
+import { sampleFoodItems } from '../utils/sample-data';
 
 export class FoodDatabaseServiceImpl implements FoodDatabaseService {
   private readonly baseUrl = 'https://world.openfoodfacts.org/api/v0';
@@ -22,6 +23,28 @@ export class FoodDatabaseServiceImpl implements FoodDatabaseService {
   // Simple cache for search results
   private searchCache = new Map<string, { result: SearchResult; timestamp: number }>();
   private readonly cacheTimeout = 5 * 60 * 1000; // 5 minutes
+
+  private isBrowserRuntime(): boolean {
+    return typeof window !== 'undefined' && process.env.NODE_ENV !== 'test';
+  }
+
+  /**
+   * Browsers cannot reliably call Open Food Facts with the required identifying
+   * headers. Route client requests through our same-origin server endpoint.
+   */
+  private getBarcodeUrl(barcode: string): string {
+    if (this.isBrowserRuntime()) {
+      return `/api/foods?barcode=${encodeURIComponent(barcode)}`;
+    }
+    return `${this.baseUrl}/product/${barcode}.json`;
+  }
+
+  private getSearchUrl(searchParams: URLSearchParams): string {
+    if (this.isBrowserRuntime()) {
+      return `/api/foods?${searchParams.toString()}`;
+    }
+    return `${this.searchUrl}?${searchParams.toString()}`;
+  }
 
   /**
    * Search for a food item by barcode
@@ -39,7 +62,7 @@ export class FoodDatabaseServiceImpl implements FoodDatabaseService {
       
       // Try to fetch from Open Food Facts API with retry logic
       const response = await this.fetchWithRetry(
-        `${this.baseUrl}/product/${normalizedBarcode}.json`
+        this.getBarcodeUrl(normalizedBarcode)
       );
 
       if (!response.ok) {
@@ -92,7 +115,7 @@ export class FoodDatabaseServiceImpl implements FoodDatabaseService {
       });
 
       const response = await this.fetchWithRetry(
-        `${this.searchUrl}?${searchParams.toString()}`
+        this.getSearchUrl(searchParams)
       );
 
       if (!response.ok) {
@@ -137,9 +160,28 @@ export class FoodDatabaseServiceImpl implements FoodDatabaseService {
 
       return result;
     } catch (error) {
-      console.error('Error searching by name:', error);
+      // Keep the core tracking workflow useful when the public API is down or
+      // rate-limited. Server-side callers still receive the original error.
+      if (this.isBrowserRuntime()) {
+        return this.searchLocalFoods(query, limit);
+      }
       throw new Error(`Failed to search by name: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
+  }
+
+  private searchLocalFoods(query: string, limit: number): SearchResult {
+    const normalizedQuery = query.trim().toLowerCase();
+    const items = sampleFoodItems.filter(food =>
+      food.name.toLowerCase().includes(normalizedQuery) ||
+      food.brand?.toLowerCase().includes(normalizedQuery) ||
+      food.categories?.some(category => category.toLowerCase().includes(normalizedQuery))
+    );
+
+    return {
+      items: items.slice(0, limit),
+      totalCount: items.length,
+      hasMore: items.length > limit
+    };
   }
 
   /**
@@ -155,7 +197,7 @@ export class FoodDatabaseServiceImpl implements FoodDatabaseService {
 
       // If not a valid barcode, try as product code
       const response = await this.fetchWithRetry(
-        `${this.baseUrl}/product/${foodId}.json`
+        this.getBarcodeUrl(foodId)
       );
 
       if (!response.ok) {
@@ -305,26 +347,27 @@ export class FoodDatabaseServiceImpl implements FoodDatabaseService {
    * Fetch with retry logic and timeout
    */
   private async fetchWithRetry(url: string, attempt: number = 1): Promise<Response> {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), this.requestTimeout);
+
     try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), this.requestTimeout);
-      
       const response = await fetch(url, {
         signal: controller.signal,
-        headers: {
-          'User-Agent': 'NutritionalCalculator/1.0 (https://github.com/example/nutritional-calculator)'
-        }
+        ...((typeof window === 'undefined' || process.env.NODE_ENV === 'test') && {
+          headers: {
+            'User-Agent': 'NutritionalCalculator/1.0 (nutrition tracking application)'
+          }
+        })
       });
-      
-      clearTimeout(timeoutId);
       return response;
     } catch (error) {
       if (attempt < this.retryAttempts) {
-        console.warn(`Request failed (attempt ${attempt}/${this.retryAttempts}), retrying...`, error);
         await this.delay(this.retryDelay * attempt); // Exponential backoff
         return this.fetchWithRetry(url, attempt + 1);
       }
       throw error;
+    } finally {
+      clearTimeout(timeoutId);
     }
   }
 

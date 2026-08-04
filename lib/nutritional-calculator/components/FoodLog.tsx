@@ -25,26 +25,15 @@ import {
 // Initialize nutrition calculator service
 const nutritionCalculator = new NutritionCalculatorServiceImpl();
 
-export function FoodLog({ date, entries, onEntryUpdate, onEntryDelete }: FoodLogProps) {
+export function FoodLog({ entries, onEntryUpdate, onEntryDelete }: FoodLogProps) {
   const [editingEntry, setEditingEntry] = useState<string | null>(null);
   const [editingServingSize, setEditingServingSize] = useState<number>(0);
   const [editingServingUnit, setEditingServingUnit] = useState<ServingUnit>('g');
-  const [currentDate, setCurrentDate] = useState<Date>(date);
   const [deleteConfirm, setDeleteConfirm] = useState<{ isOpen: boolean; entryId: string; foodName: string }>({
     isOpen: false,
     entryId: '',
     foodName: ''
   });
-
-  // Format date for display
-  const formattedDate = useMemo(() => {
-    return currentDate.toLocaleDateString('en-US', {
-      weekday: 'long',
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric'
-    });
-  }, [currentDate]);
 
   // Sort entries by timestamp (most recent first)
   const sortedEntries = useMemo(() => {
@@ -75,17 +64,6 @@ export function FoodLog({ date, entries, onEntryUpdate, onEntryDelete }: FoodLog
 
     return groups;
   }, [sortedEntries]);
-
-  // Handle date navigation
-  const navigateDate = (direction: 'prev' | 'next') => {
-    const newDate = new Date(currentDate);
-    if (direction === 'prev') {
-      newDate.setDate(newDate.getDate() - 1);
-    } else {
-      newDate.setDate(newDate.getDate() + 1);
-    }
-    setCurrentDate(newDate);
-  };
 
   // Handle serving size edit start
   const startEditingServing = (entry: LogEntry) => {
@@ -208,9 +186,9 @@ export function FoodLog({ date, entries, onEntryUpdate, onEntryDelete }: FoodLog
     if (groupEntries.length === 0) return null;
 
     return (
-      <div className="mb-6" key={title}>
-        <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3 pb-2 border-b border-gray-200 dark:border-gray-700">
-          {title}
+      <div className="mb-7" key={title}>
+        <h3 className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.15em] text-slate-400 dark:text-slate-500">
+          <span className="size-1.5 rounded-full bg-emerald-400" /> {title}
         </h3>
         <div className="space-y-3">
           {groupEntries.map(entry => renderEntry(entry))}
@@ -225,7 +203,7 @@ export function FoodLog({ date, entries, onEntryUpdate, onEntryDelete }: FoodLog
     const nutrition = entry.nutritionalValues;
 
     return (
-      <div key={entry.id} className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4 shadow-sm hover:shadow-md transition-shadow">
+      <div key={entry.id} className="rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4 transition hover:-translate-y-0.5 hover:border-emerald-200 hover:bg-white hover:shadow-lg hover:shadow-slate-900/5 dark:border-slate-700 dark:bg-slate-950/30 dark:hover:border-emerald-800 dark:hover:bg-slate-900">
         <div className="flex justify-between items-start mb-3">
           <div className="flex-1">
             <h4 className="font-semibold text-gray-900 dark:text-gray-100 text-lg">{entry.foodItem.name}</h4>
@@ -299,26 +277,26 @@ export function FoodLog({ date, entries, onEntryUpdate, onEntryDelete }: FoodLog
           )}
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 p-3 bg-gray-50 dark:bg-gray-700/50 rounded-md">
-          <div className="text-center">
+        <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-slate-200/70 md:grid-cols-4 dark:bg-slate-700">
+          <div className="bg-white/80 p-3 text-center dark:bg-slate-800/80">
             <div className="text-lg font-semibold text-gray-900 dark:text-gray-100">
               {formatNutritionalValue(nutrition.calories, '')}
             </div>
             <div className="text-xs text-gray-600 dark:text-gray-400">calories</div>
           </div>
-          <div className="text-center">
+          <div className="bg-white/80 p-3 text-center dark:bg-slate-800/80">
             <div className="text-lg font-semibold text-gray-900 dark:text-gray-100">
               {formatNutritionalValue(nutrition.protein, '')}g
             </div>
             <div className="text-xs text-gray-600 dark:text-gray-400">protein</div>
           </div>
-          <div className="text-center">
+          <div className="bg-white/80 p-3 text-center dark:bg-slate-800/80">
             <div className="text-lg font-semibold text-gray-900 dark:text-gray-100">
               {formatNutritionalValue(nutrition.carbohydrates, '')}g
             </div>
             <div className="text-xs text-gray-600 dark:text-gray-400">carbs</div>
           </div>
-          <div className="text-center">
+          <div className="bg-white/80 p-3 text-center dark:bg-slate-800/80">
             <div className="text-lg font-semibold text-gray-900 dark:text-gray-100">
               {formatNutritionalValue(nutrition.fat, '')}g
             </div>
@@ -334,10 +312,10 @@ export function FoodLog({ date, entries, onEntryUpdate, onEntryDelete }: FoodLog
       {/* Food Entries */}
       <div>
         {entries.length === 0 ? (
-          <div className="text-center py-12 px-6 bg-gray-50 dark:bg-gray-800/50 rounded-lg border-2 border-dashed border-gray-300 dark:border-gray-600">
+          <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50/60 px-6 py-14 text-center dark:border-slate-700 dark:bg-slate-950/20">
             <div className="text-gray-500 dark:text-gray-400">
-              <p className="text-lg mb-2">No food entries for this day.</p>
-              <p>Start by adding some food items to track your nutrition!</p>
+              <p className="mb-2 text-lg font-bold text-slate-700 dark:text-slate-200">No food entries for this day.</p>
+              <p className="text-sm">Start by adding some food items to track your nutrition!</p>
             </div>
           </div>
         ) : (
@@ -352,8 +330,8 @@ export function FoodLog({ date, entries, onEntryUpdate, onEntryDelete }: FoodLog
 
       {/* Summary Stats */}
       {entries.length > 0 && (
-        <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
-          <h3 className="text-lg font-semibold text-blue-900 dark:text-blue-100 mb-3">Daily Summary</h3>
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-800 dark:bg-emerald-500/10">
+          <h3 className="mb-3 text-sm font-bold text-emerald-900 dark:text-emerald-100">Daily Summary</h3>
           <div className="flex flex-wrap gap-6">
             <div className="text-center">
               <div className="text-2xl font-bold text-blue-900 dark:text-blue-100">

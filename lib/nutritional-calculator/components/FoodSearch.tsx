@@ -7,7 +7,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { FoodSearchProps, FoodItem, SearchResult } from '../types';
 import { FoodDatabaseServiceImpl } from '../services/food-database.service';
-import { createMockFoodDatabaseService } from '../utils/sample-data';
+import { Search } from 'lucide-react';
 
 export function FoodSearch({ onFoodSelect, placeholder = "Search for food..." }: FoodSearchProps) {
   const [query, setQuery] = useState('');
@@ -31,7 +31,7 @@ export function FoodSearch({ onFoodSelect, placeholder = "Search for food..." }:
 
   // Debounced search function
   const debouncedSearch = useCallback(async (searchQuery: string) => {
-    if (!searchQuery.trim() || !foodDatabaseService.current) {
+    if (searchQuery.trim().length < 2 || !foodDatabaseService.current) {
       setSearchResults({ items: [], totalCount: 0, hasMore: false });
       setIsDropdownOpen(false);
       return;
@@ -64,10 +64,11 @@ export function FoodSearch({ onFoodSelect, placeholder = "Search for food..." }:
       clearTimeout(searchTimeoutRef.current);
     }
 
-    // Set new timeout for debounced search - reduced from 300ms to 150ms for faster response
+    // The public food database limits search traffic, so wait until the user
+    // pauses rather than issuing a request for every couple of keystrokes.
     searchTimeoutRef.current = setTimeout(() => {
       debouncedSearch(newQuery);
-    }, 150); // Faster debounce delay
+    }, 300);
   };
 
   // Handle food item selection
@@ -124,6 +125,7 @@ export function FoodSearch({ onFoodSelect, placeholder = "Search for food..." }:
     <div className="relative w-full">
       {/* Search Input */}
       <div className="relative">
+        <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-slate-400" aria-hidden="true" />
         <input
           ref={inputRef}
           type="text"
@@ -132,13 +134,11 @@ export function FoodSearch({ onFoodSelect, placeholder = "Search for food..." }:
           onFocus={handleInputFocus}
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
-          className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg 
-            bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100
-            placeholder-gray-500 dark:placeholder-gray-400
-            focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
+          className="w-full rounded-2xl border border-slate-200 bg-slate-50/80 py-4 pl-12 pr-12 text-base text-slate-950 shadow-inner shadow-slate-900/[0.02] outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:bg-white focus:ring-4 focus:ring-emerald-500/10 dark:border-slate-700 dark:bg-slate-950/50 dark:text-white dark:focus:border-emerald-500 dark:focus:bg-slate-900"
           aria-label="Search for food items"
           aria-expanded={isDropdownOpen}
           aria-haspopup="listbox"
+          aria-controls="food-search-results"
           role="combobox"
         />
         
@@ -154,7 +154,8 @@ export function FoodSearch({ onFoodSelect, placeholder = "Search for food..." }:
       {isDropdownOpen && (
         <div
           ref={dropdownRef}
-          className="absolute z-60 w-full mt-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg shadow-lg max-h-96 overflow-y-auto"
+          id="food-search-results"
+          className="absolute z-50 mt-2 max-h-96 w-full overflow-y-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-2xl shadow-slate-950/15 dark:border-slate-700 dark:bg-slate-900"
           role="listbox"
           aria-label="Search results"
         >
@@ -174,7 +175,7 @@ export function FoodSearch({ onFoodSelect, placeholder = "Search for food..." }:
             <div className="p-4 text-gray-600 dark:text-gray-400 text-sm">
               <div className="font-medium">No results found</div>
               <div className="mt-1">
-                No food items found for "{query}". You can manually create a custom food entry.
+                No food items found for &quot;{query}&quot;. You can manually create a custom food entry.
               </div>
             </div>
           )}
@@ -186,8 +187,9 @@ export function FoodSearch({ onFoodSelect, placeholder = "Search for food..." }:
                 <div
                   key={food.id}
                   onClick={() => handleFoodSelect(food)}
-                  className="p-3 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer border-b border-gray-100 dark:border-gray-700 last:border-b-0 transition-colors"
+                  className="cursor-pointer rounded-xl p-3 transition-colors hover:bg-emerald-50 focus:bg-emerald-50 dark:hover:bg-emerald-500/10 dark:focus:bg-emerald-500/10"
                   role="option"
+                  aria-selected="false"
                   tabIndex={0}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
